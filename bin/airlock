@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# airlock - run Claude Code, Codex, or herdr with both in its panes, in a
+# airlock - run Claude Code, Codex, Antigravity (agy) or herdr with all of them in its panes, in a
 # container that sees this folder and the internet, and nothing else.
 # macOS + Podman, bash 3.2.
 set -euo pipefail
 
-# What to run is the name this script is called by: `claude`, `codex` or
-# `herdr`, all links made by install.sh. Called as `airlock` it runs Claude Code, and also
+# What to run is the name this script is called by: `claude`, `codex`, `agy`
+# (or `gemini`, its predecessor's name) or `herdr`, all links made by install.sh. Called as `airlock` it runs Claude Code, and also
 # takes the commands that edit .airlock, which `claude` would mistake for a
 # prompt: `claude add a login button`.
 called_as=$(basename "$0")
 case "$called_as" in
     herdr) tool=herdr ;;
     codex) tool=codex ;;
+    agy | gemini) tool=agy ;;
     *)     tool=claude ;;
 esac
 
@@ -22,6 +23,7 @@ project_id=$(printf '%s' "$project_dir" | shasum -a 256 | cut -c1-12)
 claude_container="airlock-$(basename "$project_dir")-$project_id"     # this folder's Claude Code container
 herdr_container="airlock-herdr-$(basename "$project_dir")-$project_id" # and its herdr container, kept apart from it
 codex_container="airlock-codex-$(basename "$project_dir")-$project_id" # and its Codex container
+agy_container="airlock-agy-$(basename "$project_dir")-$project_id"     # and its Antigravity container
 herdr_volume="airlock-herdr-$project_id"                              # ~/.config/herdr in that container: sockets and sessions
 container_home="$HOME/.local/share/airlock/$project_id"              # mounted as ~ inside both containers
 case "$tool" in
@@ -31,6 +33,9 @@ case "$tool" in
     codex)
         container_name=$codex_container
         container_stamp="$HOME/.local/share/airlock/$project_id.codex.created" ;;
+    agy)
+        container_name=$agy_container
+        container_stamp="$HOME/.local/share/airlock/$project_id.agy.created" ;;
     *)
         container_name=$claude_container
         container_stamp="$HOME/.local/share/airlock/$project_id.created" ;;
@@ -156,7 +161,7 @@ if [ "$called_as" = airlock ]; then
             action=$1
             shift 2
             if [ "$action" = add ]; then add_ports "$@"; else remove_ports "$@"; fi
-            printf 'airlock: takes effect the next time claude, codex or herdr starts here\n'
+            printf 'airlock: takes effect the next time claude, codex, agy or herdr starts here\n'
             exit 0 ;;
     esac
 fi
@@ -169,7 +174,7 @@ case "${1:-}" in
         exit 0 ;;
     reset)
         # All containers, because they share the home that goes with them.
-        podman rm -f "$claude_container" "$codex_container" "$herdr_container" >/dev/null 2>&1 || true
+        podman rm -f "$claude_container" "$codex_container" "$agy_container" "$herdr_container" >/dev/null 2>&1 || true
         podman volume rm -f "$herdr_volume" >/dev/null 2>&1 || true
         rm -rf "$container_home" "$HOME/.local/share/airlock/$project_id".*created
         printf 'airlock: removed the containers and home for %s\n' "$project_dir"
@@ -178,19 +183,21 @@ esac
 
 image_is_current || build_image
 
-mkdir -p "$container_home" "$HOME/.claude" "$HOME/.codex"
+mkdir -p "$container_home" "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini"
 # Claude Code keeps ~/.claude.json beside ~/.claude rather than inside it, and
 # refuses to start without it. Put it in the mounted directory and link to it,
 # so it holds the account for every folder instead of one per folder.
 [ -f "$HOME/.claude/claude.json" ] || echo '{}' > "$HOME/.claude/claude.json"
 ln -sfn .claude/claude.json "$container_home/.claude.json"
 
-# Your real ~/.claude and ~/.codex, so login, settings and sessions are the
-# same inside and out. Both go into every container, so `codex` in a herdr pane
+# Your real ~/.claude, ~/.codex and ~/.gemini (agy's settings live in
+# ~/.gemini/antigravity-cli), so login, settings and sessions are the
+# same inside and out. All go into every container, so `codex` in a herdr pane
 # or in the Claude Code container's shell finds its login too. ~/.zshrc is
 # read-only because nothing in there needs to write it.
 mounts=(-v "$project_dir:$project_dir" -v "$container_home:/home/claude"
-    -v "$HOME/.claude:/home/claude/.claude" -v "$HOME/.codex:/home/claude/.codex")
+    -v "$HOME/.claude:/home/claude/.claude" -v "$HOME/.codex:/home/claude/.codex"
+    -v "$HOME/.gemini:/home/claude/.gemini")
 # Except what belongs to Codex's background server: the Linux copy of Codex it
 # runs from (packages), and its pid files, locks and socket links (the two
 # app-server directories). On the Mac those would be a foreign binary and

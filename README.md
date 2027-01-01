@@ -1,8 +1,8 @@
 # airlock
 
-Run **Claude Code** or **Codex** in a Podman container: it sees only the
+Run **Claude Code**, **Codex** or **Antigravity CLI** (`agy`) in a Podman container: it sees only the
 current directory and the internet — not your Mac, not your LAN. The image is a
-Python one (`python:3.13-trixie`) with Claude Code and Codex installed natively
+Python one (`python:3.13-trixie`) with Claude Code, Codex and agy installed natively
 — no Node, no npm — plus git, ripgrep, fd, jq, oh-my-posh,
 [rtk](https://github.com/rtk-ai/rtk) and
 [herdr](https://github.com/ogulcancelik/herdr).
@@ -15,9 +15,9 @@ claude
 The container starts, resumes the last session in this folder, and stops again
 when you close the terminal.
 
-`codex` does the same for Codex.
+`codex` does the same for Codex, `agy` (or `gemini`) for Antigravity.
 
-> Unofficial community tool, not affiliated with Anthropic or OpenAI.
+> Unofficial community tool, not affiliated with Anthropic, OpenAI or Google.
 
 ## Install
 
@@ -29,8 +29,8 @@ git clone https://github.com/sundance2000/airlock.git
 cd airlock && ./install.sh
 ```
 
-This installs `~/.local/bin/airlock` and links `claude`, `codex` and `herdr`
-to it. If you already have a native Claude Code, Codex or herdr, `~/.local/bin` has to come
+This installs `~/.local/bin/airlock` and links `claude`, `codex`, `agy`, `gemini`
+and `herdr` to it. If you already have a native Claude Code, Codex or herdr, `~/.local/bin` has to come
 first in your `PATH` — the installer warns you if it does not.
 `./install.sh --no-link` skips the links.
 
@@ -40,13 +40,14 @@ first in your `PATH` — the installer warns you if it does not.
 |---|---|
 | `claude` | start here and resume the last session |
 | `codex` | start Codex here and resume its last session |
+| `agy` | start Antigravity CLI here (`gemini` is the same) |
 | `herdr` | start herdr here, in a container of its own |
 | `claude update` | rebuild the image to pick up new tool versions |
 | `claude reset` | delete this folder's containers and home |
 | `airlock add port 3000` | publish a port, see [Ports](#ports) |
 | `airlock remove port 3000` | and take it back |
 
-`codex update`, `codex reset`, `herdr update` and `herdr reset` do the same
+`codex`, `agy` and `herdr` have the same `update` and `reset`, do the same
 as their `claude` counterparts.
 
 `update` and `reset` are the only words airlock takes; `update` therefore
@@ -150,6 +151,28 @@ was, a plain `codex`. Any argument of your own starts what you asked for.
 
 The same caveat as for `~/.claude` applies: the container can change
 `~/.codex`, and with it what Codex on your Mac runs.
+
+## Antigravity CLI (agy)
+
+`agy` in a project folder starts Google's [Antigravity CLI](https://antigravity.google/docs/cli/overview),
+the successor to Gemini CLI, in a container of its own,
+`airlock-agy-<name>-<hash>`, with the same rules, mounts, ports and home as
+the others. `gemini` is linked to it as well. It is installed with Google's
+installer under `/opt/agy`, so `claude update` and `agy update` pick up a new
+version.
+
+Your real `~/.gemini` is mounted read-write into every container, like
+`~/.claude`; agy keeps its settings in `~/.gemini/antigravity-cli/settings.json`.
+Sign in on first start. If the browser login does not work from inside, use
+an API key: set `"modelProvider": "gemini"` in that file and export
+`GEMINI_API_KEY`.
+
+Login is a file, `~/.gemini/antigravity-cli/antigravity-oauth-token-unified`, so
+the mounted `~/.gemini` shares it with the Mac. Resuming works per folder: the
+entrypoint runs `agy --continue`, which picks up this folder's last
+conversation, or starts a new one if there is none. Any argument of your own
+starts what you asked for. The same caveat as for `~/.claude` applies: the
+container can change `~/.gemini`.
 
 ## herdr
 

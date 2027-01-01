@@ -30,6 +30,12 @@ if [ "$#" -eq 1 ] && [ "$1" = codex ]; then
     fi
 fi
 
+# agy keeps its conversations per folder and, unlike `claude --continue`,
+# starts a new one when the folder has none, so it needs no check.
+if [ "$#" -eq 1 ] && [ "$1" = agy ]; then
+    set -- agy --continue
+fi
+
 # - inh/ambient -all: nothing survives into the command, so it runs with no
 #   capabilities at all.
 # - bounding set: sudo's root can never get NET_ADMIN or NET_RAW back, nor

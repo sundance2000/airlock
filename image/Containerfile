@@ -26,7 +26,7 @@ RUN printf '%s\n' \
       > /etc/zsh/zshrc
 
 # `airlock update` passes a new value here to reinstall Claude Code, and with
-# it everything below: Codex, oh-my-posh, rtk and herdr.
+# it everything below: Codex, agy, oh-my-posh, rtk and herdr.
 ARG rebuild=0
 # Native install, no node and no npm. It lands outside /home/claude because
 # that path is a mount at runtime.
@@ -45,6 +45,14 @@ RUN curl -fsSL https://chatgpt.com/codex/install.sh \
       | HOME=/opt/codex CODEX_HOME=/opt/codex CODEX_INSTALL_DIR=/usr/local/bin \
         CODEX_NON_INTERACTIVE=1 sh \
  && codex --version
+
+# Antigravity CLI (agy), Google's successor to Gemini CLI - no node either. Its
+# installer puts the binary in $HOME/.local/bin, which is hidden by the mount at
+# runtime, so it installs under /opt/agy and is linked into /usr/local/bin.
+RUN mkdir -p /opt/agy \
+ && curl -fsSL https://antigravity.google/cli/install.sh | HOME=/opt/agy bash \
+ && ln -sf /opt/agy/.local/bin/agy /usr/local/bin/agy \
+ && agy --version
 
 # oh-my-posh, taken from its release rather than through its install script,
 # which wants to write into $HOME. dpkg prints the same architecture names the

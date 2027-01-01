@@ -12,7 +12,7 @@ extra=()                                                   # more podman flags f
 # entrypoint drop capabilities; without it the container exits at once.
 airlock_flags=(
     --userns "keep-id:uid=1000,gid=1000"
-    --cap-add NET_ADMIN,SETPCAP
+    --cap-add "NET_ADMIN,SETPCAP"
     --dns 9.9.9.9 --dns 1.1.1.1
     --sysctl net.ipv6.conf.all.disable_ipv6=1
 )
@@ -48,6 +48,7 @@ fi
 echo "network"
 check "internet reachable"          pass "curl -sSI -m 10 https://api.anthropic.com"
 check "openai reachable"            pass "curl -sSI -m 10 https://api.openai.com"
+check "google ai reachable"         pass "curl -sSI -m 10 https://generativelanguage.googleapis.com"
 check "gvproxy host blocked"        fail "curl -m 3 http://192.168.127.254"
 check "host.containers.internal blocked" fail "curl -m 3 http://host.containers.internal"
 check "private 10/8 blocked"        fail "curl -m 3 http://10.0.0.1"
@@ -103,6 +104,7 @@ check "sudo otherwise works"        pass "sudo -n true"
 echo "tools"
 check "claude is installed"         pass "claude --version"
 check "codex is installed"          pass "codex --version"
+check "agy is installed"            pass "agy --version"
 check "herdr is installed"          pass "herdr --version"
 
 echo "filesystem"
