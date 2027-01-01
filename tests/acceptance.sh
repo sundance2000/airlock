@@ -12,7 +12,7 @@ extra=()                                                   # more podman flags f
 # entrypoint drop capabilities; without it the container exits at once.
 airlock_flags=(
     --userns "keep-id:uid=1000,gid=1000"
-    --cap-add NET_ADMIN,SETPCAP
+    --cap-add "NET_ADMIN,SETPCAP"
     --dns 9.9.9.9 --dns 1.1.1.1
     --sysctl net.ipv6.conf.all.disable_ipv6=1
 )
